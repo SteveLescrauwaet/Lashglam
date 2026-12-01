@@ -3,7 +3,7 @@
 
   const SUPABASE_URL = 'https://cbgxfacrfcblckrwciuh.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_Twd4c4RPZPLJMiQ4eepx7g_3hCwf2mM';
-  const VERSION = '1.20.0';
+  const VERSION = '1.21.0';
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
   });
@@ -500,7 +500,31 @@
     document.querySelectorAll('[data-view-client]').forEach(b=>b.onclick=()=>openClientSheet(b.dataset.viewClient));
     document.querySelectorAll('[data-delete-client]').forEach(b=>b.onclick=()=>deleteOrMergeClient(b.dataset.deleteClient));
     const search=document.getElementById('clientSearch');
-    if(search) search.oninput=e=>{ const q=e.target.value.trim().toLowerCase(); document.querySelectorAll('.client-card').forEach(card=>{card.hidden=q&&!card.dataset.search.includes(q);}); };
+    if(search){
+      const normalizeSearch=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+      const applyClientSearch=()=>{
+        const q=normalizeSearch(search.value);
+        const tokens=q.split(/\s+/).filter(Boolean);
+        let visible=0;
+        document.querySelectorAll('.client-card').forEach(card=>{
+          const haystack=normalizeSearch(card.dataset.search||'');
+          const match=!tokens.length || tokens.every(token=>haystack.includes(token));
+          card.classList.toggle('filtered-out',!match);
+          if(match) visible++;
+        });
+        let empty=document.getElementById('clientSearchEmpty');
+        if(!empty){
+          empty=document.createElement('div');
+          empty.id='clientSearchEmpty';
+          empty.className='empty client-search-empty-list filtered-out';
+          empty.textContent='Aucun client ne correspond à cette recherche.';
+          document.querySelector('.client-list')?.appendChild(empty);
+        }
+        empty.classList.toggle('filtered-out',visible>0 || !tokens.length);
+      };
+      search.oninput=applyClientSearch;
+      search.onsearch=applyClientSearch;
+    }
   }
   async function saveLoyaltyRate(){
     const input=document.getElementById('loyaltyRate');
@@ -514,7 +538,7 @@
   }
   function clientCard(c){
     const n=clientAppointmentCount(c.id), active=n>=5, pct=percentLabel(loyaltyPercent());
-    const search=[clientCode(c),clientName(c),c.email||'',c.phone||''].join(' ').toLowerCase();
+    const search=[clientCode(c),c.first_name||'',c.last_name||'',clientName(c),c.email||'',c.phone||''].join(' ');
     return `<article class="client-card" data-search="${esc(search)}"><div class="client-number">${esc(clientCode(c))}</div><div class="client-card-main"><strong>${esc(clientName(c))}</strong><span>${esc(c.email||'Pas d’e-mail')}${c.phone?' · '+esc(c.phone):' · Pas de téléphone'}</span></div><div class="client-rdv ${active?'active':''}"><strong>${n} RDV</strong><span>${active?`−${pct} % actif`:`${Math.max(0,5-n)} avant −${pct} %`}</span></div><div class="client-card-actions"><button class="secondary client-file-btn" type="button" data-view-client="${c.id}">Voir la fiche</button><button class="icon-btn" type="button" data-edit-client="${c.id}" title="Modifier les coordonnées">✎</button><button class="icon-btn client-delete-btn" type="button" data-delete-client="${c.id}" title="Supprimer un doublon">🗑</button></div></article>`;
   }
   async function deleteOrMergeClient(clientId){

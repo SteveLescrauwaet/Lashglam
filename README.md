@@ -1,4 +1,9 @@
-# LASHGLAM PWA – version 1.20.0
+# LASHGLAM PWA – version 1.21.0
+
+## Correction v1.21.0
+
+La recherche dans l’onglet **Clients** est corrigée : filtrage instantané par prénom, nom, numéro client, e-mail ou téléphone, insensible aux accents et aux majuscules. Aucun changement Supabase n’est requis.
+
 
 ## Nouveau : suppression des doublons clients
 
